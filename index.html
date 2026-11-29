@@ -693,15 +693,8 @@
       el.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
       el.addEventListener('touchend', (e) => e.stopPropagation());
     });
-
-    // Mobile device orientation (gyroscope)
-    if (window.DeviceOrientationEvent && 'ontouchstart' in window) {
-      window.addEventListener('deviceorientation', (e) => {
-        if (isDragging || reduceMotion.matches || e.beta === null || e.gamma === null) return;
-        targetRotX = Math.min(Math.max((e.beta - 45) * 0.25, -12), 12);
-        targetRotY = (isFlipped ? 180 : 0) + Math.min(Math.max(e.gamma * 0.25, -12), 12);
-      }, { passive: true });
-    }
+    // No phone-motion tilt on purpose: iOS blocks it without a permission popup,
+    // so it only ever worked on Android, and it moved the buttons under the finger.
   </script>
 </body>
 </html>
