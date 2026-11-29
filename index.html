@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Alireza (karim) Madani</title>
+  <style>
+    :root {
+      /* Default dark theme (Apple Dark Obsidian) */
+      --bg: #000000;
+      --card-surface: #0c0d10;
+      --card-face-gradient: radial-gradient(ellipse at 85% 0%, rgba(255, 255, 255, 0.04) 0%, transparent 60%), linear-gradient(180deg, rgba(255, 255, 255, 0.015) 0%, rgba(0, 0, 0, 0.35) 100%);
+      --ambient: 
+        radial-gradient(circle at 45% 40%, rgba(255, 255, 255, 0.05), transparent 50%),
+        radial-gradient(circle at 65% 60%, rgba(255, 255, 255, 0.025), transparent 45%);
+      --border-hairline: rgba(255, 255, 255, 0.09);
+      --card-shadow: 0 0 0 1px var(--border-hairline), 0 30px 60px -15px rgba(0, 0, 0, 0.9), 0 60px 120px -25px rgba(0, 0, 0, 0.95);
+      --text-primary: #f5f5f7;
+      --text-secondary: #86868b;
+      --text-body: #98989d;
+      --btn-bg: #f5f5f7;
+      --btn-text: #000000;
+      --btn-hover: #ffffff;
+      --hint-bg: rgba(255, 255, 255, 0.06);
+      --hint-hover-bg: rgba(255, 255, 255, 0.1);
+      --glint-style: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.02) 45%, rgba(255, 255, 255, 0.09) 50%, rgba(255, 255, 255, 0.02) 55%, transparent 65%);
+      --glint-blend: screen;
+      --green-online: #30d158;
+      --radius: 24px;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        /* Apple Studio Light Theme (Pure white satin + subtle mist) */
+        --bg: #f2f2f7;
+        --card-surface: #ffffff;
+        --card-face-gradient: radial-gradient(ellipse at 85% 0%, rgba(0, 0, 0, 0.02) 0%, transparent 60%), linear-gradient(180deg, rgba(255, 255, 255, 0.8) 0%, rgba(245, 245, 247, 0.6) 100%);
+        --ambient: 
+          radial-gradient(circle at 45% 40%, rgba(0, 0, 0, 0.04), transparent 50%),
+          radial-gradient(circle at 65% 60%, rgba(0, 0, 0, 0.02), transparent 45%);
+        --border-hairline: rgba(0, 0, 0, 0.08);
+        --card-shadow: 0 0 0 1px var(--border-hairline), 0 20px 40px -15px rgba(0, 0, 0, 0.1), 0 40px 80px -20px rgba(0, 0, 0, 0.08);
+        --text-primary: #1d1d1f;
+        --text-secondary: #6e6e73;
+        --text-body: #48484a;
+        --btn-bg: #1d1d1f;
+        --btn-text: #ffffff;
+        --btn-hover: #000000;
+        --hint-bg: rgba(0, 0, 0, 0.04);
+        --hint-hover-bg: rgba(0, 0, 0, 0.07);
+        --glint-style: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.2) 45%, rgba(255, 255, 255, 0.65) 50%, rgba(255, 255, 255, 0.2) 55%, transparent 65%);
+        --glint-blend: overlay;
+        --green-online: #34c759;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      user-select: none;
+      overflow-x: hidden;
+    }
+
+    .ambient-glow {
+      position: fixed;
+      inset: -50%;
+      pointer-events: none;
+      background: var(--ambient);
+      animation: ambientDrift 24s ease-in-out infinite alternate;
+      will-change: transform;
+    }
+
+    @keyframes ambientDrift {
+      0% {
+        transform: translate3d(-3%, -4%, 0) scale(1);
+      }
+      50% {
+        transform: translate3d(4%, 3%, 0) scale(1.08);
+      }
+      100% {
+        transform: translate3d(-2%, 5%, 0) scale(0.96);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ambient-glow {
+        animation: none;
+      }
+    }
+
+    /* Card viewport container */
+    .stage {
+      width: 100%;
+      max-width: 460px;
+      min-height: 320px;
+      position: relative;
+      cursor: grab;
+      /* Perspective lives here, and the stage is NOT preserve-3d: otherwise the
+         stage becomes a plane in the card's 3D space, and when the card tilts,
+         its lower half sinks behind that plane and the stage steals the clicks
+         meant for the buttons. */
+      perspective: 1400px;
+      touch-action: none;
+      margin: 0 auto;
+    }
+
+    .stage.grabbing {
+      cursor: grabbing;
+    }
+
+    /* Both faces share one grid cell, so the card grows to fit the taller face
+       instead of clipping it on narrow phones. */
+    .card {
+      display: grid;
+      width: 100%;
+      height: 100%;
+      min-height: 320px;
+      position: relative;
+      transform-style: preserve-3d;
+      border-radius: var(--radius);
+      box-shadow: var(--card-shadow);
+      will-change: transform;
+      /* The back face lies in the same plane as the card, so at some tilt angles
+         the card itself would win the hit test over the back face's buttons.
+         Only the visible face takes clicks (see .is-flipped rules below). */
+      pointer-events: none;
+    }
+
+    /* Flip container state */
+    .card.is-flipped .face-front {
+      pointer-events: none;
+      visibility: hidden;
+    }
+    .card.is-flipped .face-back {
+      pointer-events: auto;
+      visibility: visible;
+    }
+
+    .card:not(.is-flipped) .face-front {
+      pointer-events: auto;
+      visibility: visible;
+    }
+    .card:not(.is-flipped) .face-back {
+      pointer-events: none;
+      visibility: hidden;
+    }
+
+    .face {
+      grid-area: 1 / 1;
+      position: relative;
+      border-radius: var(--radius);
+      padding: 2.25rem 2.25rem 2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background: var(--card-surface);
+      overflow: hidden;
+      border: 1px solid var(--border-hairline);
+    }
+
+    .face::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--card-face-gradient);
+      pointer-events: none;
+    }
+
+    .face-back {
+      transform: rotateY(180deg);
+    }
+
+    .glint {
+      position: absolute;
+      inset: -50%;
+      background: var(--glint-style);
+      mix-blend-mode: var(--glint-blend);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      will-change: transform;
+    }
+
+    /* Header Row */
+    .row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green-online);
+      box-shadow: 0 0 8px rgba(48, 209, 88, 0.4);
+    }
+
+    /* Mid Body */
+    .row-mid {
+      position: relative;
+      z-index: 2;
+      margin: 1.5rem 0;
+    }
+
+    .name {
+      font-size: 1.75rem;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      margin-bottom: 0.3rem;
+      line-height: 1.15;
+    }
+
+    .role {
+      font-size: 0.92rem;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+      color: var(--text-secondary);
+      margin-bottom: 1rem;
+    }
+
+    .pitch {
+      font-size: 0.88rem;
+      font-weight: 400;
+      line-height: 1.5;
+      color: var(--text-body);
+      max-width: 95%;
+    }
+
+    .pitch b {
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    /* Bottom Action Row */
+    .row-bot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: relative;
+      z-index: 20;
+    }
+
+    .btn-call {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      background: var(--btn-bg);
+      color: var(--btn-text);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 500;
+      /* 44px = Apple's minimum tap target */
+      min-height: 44px;
+      padding: 0 1.25rem;
+      border-radius: 9999px;
+      transition: transform 0.12s cubic-bezier(0, 0, 0.2, 1), background 0.15s ease;
+      cursor: pointer;
+      touch-action: auto;
+    }
+
+    .btn-call:hover {
+      background: var(--btn-hover);
+    }
+
+    .btn-call:active {
+      transform: scale(0.96);
+    }
+
+    .btn-call svg {
+      width: 14px;
+      height: 14px;
+      fill: currentColor;
+      pointer-events: none;
+    }
+
+    .side-hint {
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: var(--hint-bg);
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      min-height: 44px;
+      padding: 0 0.9rem;
+      border-radius: 9999px;
+      transition: color 0.15s ease, background 0.15s ease;
+      touch-action: auto;
+      white-space: nowrap;
+    }
+
+    .side-hint:hover {
+      color: var(--text-primary);
+      background: var(--hint-hover-bg);
+    }
+
+    .side-hint svg {
+      width: 14px;
+      height: 14px;
+      pointer-events: none;
+    }
+
+    #hintBack svg {
+      transform: scaleX(-1);
+    }
+
+    /* Back Face Specifics */
+    .metric-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      position: relative;
+      z-index: 2;
+    }
+
+    .metric-item {
+      display: grid;
+      grid-template-columns: 130px 1fr;
+      align-items: baseline;
+      gap: 0.75rem;
+      font-size: 0.85rem;
+      line-height: 1.45;
+      color: var(--text-secondary);
+    }
+
+    .metric-val {
+      font-feature-settings: "tnum";
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    /* Mobile First Responsive Adjustments */
+    @media (max-width: 600px) {
+      body {
+        padding: 1.25rem 1rem;
+      }
+
+      .stage {
+        width: 100%;
+        max-width: 100%;
+        min-height: 310px;
+      }
+
+      .card {
+        width: 100%;
+        min-height: 310px;
+      }
+
+      .face {
+        padding: 1.5rem 1.15rem;
+      }
+
+      .btn-call {
+        padding: 0 0.9rem;
+        font-size: 0.8rem;
+      }
+
+      .side-hint {
+        padding: 0 0.75rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-glow"></div>
+
+  <div class="stage" id="stage">
+    <div class="card" id="card">
+      
+      <!-- FRONT SIDE -->
+      <div class="face face-front">
+        <div class="glint" id="frontGlint"></div>
+
+        <div class="row-top">
+          <div class="status-pill">
+            <span class="status-dot"></span> Available
+          </div>
+        </div>
+
+        <div class="row-mid">
+          <h1 class="name">Alireza (karim) Madani</h1>
+          <div class="role">Product Engineer & System Architect</div>
+          <p class="pitch">
+            I take digital products from idea to production—designing the user experience, building the web and mobile apps, and running the infrastructure behind them.
+          </p>
+        </div>
+
+        <div class="row-bot">
+          <a href="tel:+989118494570" class="btn-call" id="callBtn">
+            <svg viewBox="0 0 24 24"><path d="M6.62 10.79a15.053 15.053 0 006.59 6.59l2.2-2.2a1 1 0 011.02-.24c1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
+            +98 911 849 4570
+          </a>
+          <button type="button" class="side-hint" id="hintFront">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>
+            Flip
+          </button>
+        </div>
+      </div>
+
+      <!-- BACK SIDE -->
+      <div class="face face-back">
+        <div class="glint" id="backGlint"></div>
+
+        <div class="row-mid" style="margin: 0.5rem 0 1.25rem;">
+          <ul class="metric-list">
+            <li class="metric-item">
+              <span class="metric-val">190k shoppers</span>
+              <span>Zero server downtime during peak Black Friday sales.</span>
+            </li>
+            <li class="metric-item">
+              <span class="metric-val">670 req/s</span>
+              <span>Tested and scaled under heavy Black Friday load.</span>
+            </li>
+            <li class="metric-item">
+              <span class="metric-val">Checkout Rescue</span>
+              <span>Fixed payment drop loops and recovered lost customer baskets.</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="row-bot" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+          <a href="https://www.linkedin.com/in/imkarimkarim/" target="_blank" rel="noreferrer" class="btn-call" id="linkedinBtn">
+            <svg viewBox="0 0 24 24"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451c.979 0 1.778-.773 1.778-1.729V1.73C24 .774 23.205 0 22.222 0h.003z"/></svg>
+            Connect on LinkedIn
+          </a>
+          <button type="button" class="side-hint" id="hintBack">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>
+            Flip
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const stage = document.getElementById('stage');
+    const card = document.getElementById('card');
+    const frontGlint = document.getElementById('frontGlint');
+    const backGlint = document.getElementById('backGlint');
+
+    const SPRING = { stiffness: 180, damping: 18, mass: 1 };
+    // Visitors who ask for less motion get instant flips and no tilt.
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    let rotX = 0;
+    let rotY = 0;
+    let velX = 0;
+    let velY = 0;
+    let targetRotX = 0;
+    let targetRotY = 0;
+
+    let isFlipped = false;
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let lastPointerX = 0;
+    let lastPointerY = 0;
+    let pointerVelX = 0;
+    let lastTime = performance.now();
+
+    let bounds = stage.getBoundingClientRect();
+    window.addEventListener('resize', () => bounds = stage.getBoundingClientRect());
+
+    let lastFrame = performance.now();
+    function step(now) {
+      const dt = Math.min((now - lastFrame) / 1000, 0.032);
+      lastFrame = now;
+
+      if (!isDragging && reduceMotion.matches) {
+        rotX = targetRotX;
+        rotY = targetRotY;
+        velX = 0;
+        velY = 0;
+      } else if (!isDragging) {
+        const forceX = -SPRING.stiffness * (rotX - targetRotX) - SPRING.damping * velX;
+        const forceY = -SPRING.stiffness * (rotY - targetRotY) - SPRING.damping * velY;
+
+        velX += (forceX / SPRING.mass) * dt;
+        velY += (forceY / SPRING.mass) * dt;
+
+        rotX += velX * dt;
+        rotY += velY * dt;
+      }
+
+      card.style.transform = `rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
+      
+      const normalizedRot = ((rotY % 360) + 360) % 360;
+      if (normalizedRot > 90 && normalizedRot < 270) {
+        card.classList.add('is-flipped');
+      } else {
+        card.classList.remove('is-flipped');
+      }
+
+      requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+
+    stage.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.btn-call, .side-hint, a, button')) {
+        return;
+      }
+
+      isDragging = true;
+      stage.classList.add('grabbing');
+      stage.setPointerCapture(e.pointerId);
+
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+      lastPointerX = e.clientX;
+      lastPointerY = e.clientY;
+      pointerVelX = 0;
+      lastTime = performance.now();
+
+      velX = 0;
+      velY = 0;
+
+      frontGlint.style.opacity = '1';
+      backGlint.style.opacity = '1';
+    });
+
+    stage.addEventListener('pointermove', (e) => {
+      const now = performance.now();
+      const dt = Math.max((now - lastTime) / 1000, 0.008);
+
+      if (isDragging) {
+        const deltaX = e.clientX - lastPointerX;
+        pointerVelX = deltaX / dt;
+
+        rotY += (e.clientX - lastPointerX) * 0.45;
+        rotX -= (e.clientY - lastPointerY) * 0.35;
+        rotX = Math.max(Math.min(rotX, 22), -22);
+
+        lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+        lastTime = now;
+      } else if (!reduceMotion.matches) {
+        const xNorm = ((e.clientX - bounds.left) / bounds.width) - 0.5;
+        const yNorm = ((e.clientY - bounds.top) / bounds.height) - 0.5;
+
+        targetRotX = -yNorm * 12;
+        targetRotY = (isFlipped ? 180 : 0) + (xNorm * 12);
+
+        const glintX = (xNorm * 35).toFixed(1);
+        frontGlint.style.transform = `translate3d(${glintX}px, 0, 1px)`;
+        backGlint.style.transform = `translate3d(${glintX}px, 0, 1px)`;
+      }
+    });
+
+    function release(e) {
+      if (!isDragging) return;
+      isDragging = false;
+      stage.classList.remove('grabbing');
+      try { stage.releasePointerCapture(e.pointerId); } catch (_) {}
+
+      // Touch never fires mouseleave, so hide the shine when the finger lifts.
+      if (e.pointerType !== 'mouse') {
+        frontGlint.style.opacity = '0';
+        backGlint.style.opacity = '0';
+      }
+
+      // If released anywhere over an interactive CTA or flip button, do nothing
+      if (e.target && e.target.closest && e.target.closest('.btn-call, .side-hint, a, button')) {
+        return;
+      }
+
+      const totalDistX = e.clientX - dragStartX;
+      const wasTap = Math.abs(totalDistX) < 6 && Math.abs(e.clientY - dragStartY) < 6;
+
+      if (wasTap) {
+        isFlipped = !isFlipped;
+      } else {
+        const flickThreshold = 400;
+        if (Math.abs(pointerVelX) > flickThreshold) {
+          isFlipped = pointerVelX <= 0;
+        } else {
+          const normalized = ((rotY % 360) + 360) % 360;
+          isFlipped = normalized > 90 && normalized < 270;
+        }
+      }
+
+      targetRotX = 0;
+      targetRotY = isFlipped ? 180 : 0;
+      velY = pointerVelX * 0.15;
+    }
+
+    stage.addEventListener('pointerup', release);
+    stage.addEventListener('pointercancel', release);
+
+    stage.addEventListener('mouseenter', () => {
+      frontGlint.style.opacity = '1';
+      backGlint.style.opacity = '1';
+    });
+
+    stage.addEventListener('mouseleave', () => {
+      if (!isDragging) {
+        targetRotX = 0;
+        targetRotY = isFlipped ? 180 : 0;
+        frontGlint.style.opacity = '0';
+        backGlint.style.opacity = '0';
+      }
+    });
+
+    // Flip button triggers
+    const btnFlipFront = document.getElementById('hintFront');
+    const btnFlipBack = document.getElementById('hintBack');
+
+    function flipToBack(e) {
+      if (e) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+      isFlipped = true;
+      targetRotX = 0;
+      targetRotY = 180;
+    }
+
+    function flipToFront(e) {
+      if (e) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+      isFlipped = false;
+      targetRotX = 0;
+      targetRotY = 0;
+    }
+
+    btnFlipFront.addEventListener('click', flipToBack);
+    btnFlipBack.addEventListener('click', flipToFront);
+
+    // Direct CTA action handlers
+    const phoneBtn = document.getElementById('callBtn');
+    phoneBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      window.location.href = 'tel:+989118494570';
+    });
+
+    const linkedinBtn = document.getElementById('linkedinBtn');
+    linkedinBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      window.open('https://www.linkedin.com/in/imkarimkarim/', '_blank', 'noopener,noreferrer');
+    });
+
+    // Touch & Pointer event isolation on interactive controls
+    document.querySelectorAll('.btn-call, .side-hint').forEach(el => {
+      el.addEventListener('pointerdown', (e) => e.stopPropagation());
+      el.addEventListener('pointerup', (e) => e.stopPropagation());
+      el.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+      el.addEventListener('touchend', (e) => e.stopPropagation());
+    });
+
+    // Mobile device orientation (gyroscope)
+    if (window.DeviceOrientationEvent && 'ontouchstart' in window) {
+      window.addEventListener('deviceorientation', (e) => {
+        if (isDragging || reduceMotion.matches || e.beta === null || e.gamma === null) return;
+        targetRotX = Math.min(Math.max((e.beta - 45) * 0.25, -12), 12);
+        targetRotY = (isFlipped ? 180 : 0) + Math.min(Math.max(e.gamma * 0.25, -12), 12);
+      }, { passive: true });
+    }
+  </script>
+</body>
+</html>
