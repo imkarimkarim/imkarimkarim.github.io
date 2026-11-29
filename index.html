@@ -494,6 +494,9 @@
     let targetRotY = 0;
 
     let isFlipped = false;
+    // Angle the card rests at: any multiple of 180, because a drag can add full
+    // turns. Aiming at plain 0/180 made the card unwind all those turns.
+    let restRotY = 0;
     let isDragging = false;
     let dragStartX = 0;
     let dragStartY = 0;
@@ -582,13 +585,20 @@
         const yNorm = ((e.clientY - bounds.top) / bounds.height) - 0.5;
 
         targetRotX = -yNorm * 12;
-        targetRotY = (isFlipped ? 180 : 0) + (xNorm * 12);
+        targetRotY = restRotY + (xNorm * 12);
 
         const glintX = (xNorm * 35).toFixed(1);
         frontGlint.style.transform = `translate3d(${glintX}px, 0, 1px)`;
         backGlint.style.transform = `translate3d(${glintX}px, 0, 1px)`;
       }
     });
+
+    function restOn(angle) {
+      restRotY = angle;
+      isFlipped = Math.abs(angle / 180) % 2 === 1;
+      targetRotX = 0;
+      targetRotY = angle;
+    }
 
     function release(e) {
       if (!isDragging) return;
@@ -610,21 +620,21 @@
       const totalDistX = e.clientX - dragStartX;
       const wasTap = Math.abs(totalDistX) < 6 && Math.abs(e.clientY - dragStartY) < 6;
 
+      // Holding still before letting go is not a flick.
+      const recentVelX = performance.now() - lastTime < 100 ? pointerVelX : 0;
+      const flickThreshold = 400;
+
       if (wasTap) {
-        isFlipped = !isFlipped;
+        restOn(isFlipped ? restRotY - 180 : restRotY + 180);
+      } else if (recentVelX > flickThreshold) {
+        restOn(Math.floor(rotY / 180) * 180 + 180);   // next face to the right
+      } else if (recentVelX < -flickThreshold) {
+        restOn(Math.ceil(rotY / 180) * 180 - 180);    // next face to the left
       } else {
-        const flickThreshold = 400;
-        if (Math.abs(pointerVelX) > flickThreshold) {
-          isFlipped = pointerVelX <= 0;
-        } else {
-          const normalized = ((rotY % 360) + 360) % 360;
-          isFlipped = normalized > 90 && normalized < 270;
-        }
+        restOn(Math.round(rotY / 180) * 180);         // nearest face
       }
 
-      targetRotX = 0;
-      targetRotY = isFlipped ? 180 : 0;
-      velY = pointerVelX * 0.15;
+      velY = recentVelX * 0.15;
     }
 
     stage.addEventListener('pointerup', release);
@@ -638,7 +648,7 @@
     stage.addEventListener('mouseleave', () => {
       if (!isDragging) {
         targetRotX = 0;
-        targetRotY = isFlipped ? 180 : 0;
+        targetRotY = restRotY;
         frontGlint.style.opacity = '0';
         backGlint.style.opacity = '0';
       }
@@ -653,9 +663,7 @@
         e.stopPropagation();
         e.preventDefault();
       }
-      isFlipped = true;
-      targetRotX = 0;
-      targetRotY = 180;
+      if (!isFlipped) restOn(restRotY + 180);
     }
 
     function flipToFront(e) {
@@ -663,9 +671,7 @@
         e.stopPropagation();
         e.preventDefault();
       }
-      isFlipped = false;
-      targetRotX = 0;
-      targetRotY = 0;
+      if (isFlipped) restOn(restRotY - 180);
     }
 
     btnFlipFront.addEventListener('click', flipToBack);
