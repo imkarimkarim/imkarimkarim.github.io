@@ -456,8 +456,8 @@
               <span>Reached in load tests before Black Friday, at 0% errors.</span>
             </li>
             <li class="metric-item">
-              <span class="metric-val">Checkout fix</span>
-              <span>Fixed failed payments that made buyers retry up to 22 times.</span>
+              <span class="metric-val">5 → 0.01</span>
+              <span>Backend calls per homepage view, after moving it to ISR caching.</span>
             </li>
           </ul>
         </div>
@@ -677,6 +677,15 @@
 
     btnFlipFront.addEventListener('click', flipToBack);
     btnFlipBack.addEventListener('click', flipToFront);
+
+    // Space or Enter anywhere flips the card. On a focused link or button the
+    // browser's own action wins (Enter opens the link, Space presses the button).
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== ' ' && e.key !== 'Enter') return;
+      if (e.repeat || e.target.closest('a, button')) return;
+      e.preventDefault();
+      if (isFlipped) flipToFront(); else flipToBack();
+    });
 
     // Direct CTA action handlers
     const phoneBtn = document.getElementById('callBtn');
