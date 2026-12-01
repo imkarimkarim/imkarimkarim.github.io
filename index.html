@@ -298,7 +298,7 @@
       border-radius: 9999px;
       transition: transform 0.12s cubic-bezier(0, 0, 0.2, 1), background 0.15s ease;
       cursor: pointer;
-      touch-action: auto;
+      touch-action: none;
     }
 
     .btn-call:hover {
@@ -331,7 +331,7 @@
       padding: 0 0.9rem;
       border-radius: 9999px;
       transition: color 0.15s ease, background 0.15s ease;
-      touch-action: auto;
+      touch-action: none;
       white-space: nowrap;
     }
 
@@ -564,14 +564,24 @@
     }
     requestAnimationFrame(step);
 
+    // A press on a button is a tap until it moves 6px. Grabbing the pointer
+    // right away would steal the button's click, so we wait for real movement.
+    const TAP_SLOP = 6;
+    let startedOnControl = false;
+    let suppressClick = false;
+
+    function movedPastTapSlop(e) {
+      return Math.abs(e.clientX - dragStartX) >= TAP_SLOP ||
+             Math.abs(e.clientY - dragStartY) >= TAP_SLOP;
+    }
+
     stage.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('.btn-call, .side-hint, a, button')) {
-        return;
-      }
+      startedOnControl = !!e.target.closest('.btn-call, .side-hint, a, button');
+      suppressClick = false;
 
       isDragging = true;
       stage.classList.add('grabbing');
-      stage.setPointerCapture(e.pointerId);
+      if (!startedOnControl) stage.setPointerCapture(e.pointerId);
 
       dragStartX = e.clientX;
       dragStartY = e.clientY;
@@ -592,6 +602,10 @@
       const dt = Math.max((now - lastTime) / 1000, 0.008);
 
       if (isDragging) {
+        if (startedOnControl && !stage.hasPointerCapture(e.pointerId) && movedPastTapSlop(e)) {
+          stage.setPointerCapture(e.pointerId);
+        }
+
         const deltaX = e.clientX - lastPointerX;
         pointerVelX = deltaX / dt;
 
@@ -634,13 +648,16 @@
         backGlint.style.opacity = '0';
       }
 
-      // If released anywhere over an interactive CTA or flip button, do nothing
-      if (e.target && e.target.closest && e.target.closest('.btn-call, .side-hint, a, button')) {
-        return;
-      }
+      const wasTap = !movedPastTapSlop(e);
 
-      const totalDistX = e.clientX - dragStartX;
-      const wasTap = Math.abs(totalDistX) < 6 && Math.abs(e.clientY - dragStartY) < 6;
+      if (startedOnControl) {
+        // A tap belongs to the button: let its click run and leave the card alone.
+        if (wasTap) {
+          restOn(restRotY);
+          return;
+        }
+        suppressClick = true;
+      }
 
       // Holding still before letting go is not a flick.
       const recentVelX = performance.now() - lastTime < 100 ? pointerVelX : 0;
@@ -661,6 +678,15 @@
 
     stage.addEventListener('pointerup', release);
     stage.addEventListener('pointercancel', release);
+
+    // A drag that began on a button must not also press it. Chrome already
+    // skips that click once the stage holds the pointer; this covers the rest.
+    stage.addEventListener('click', (e) => {
+      if (!suppressClick) return;
+      suppressClick = false;
+      e.stopPropagation();
+      e.preventDefault();
+    }, true);
 
     stage.addEventListener('mouseenter', () => {
       frontGlint.style.opacity = '1';
@@ -702,6 +728,8 @@
     // Space or Enter anywhere flips the card. On a focused link or button the
     // browser's own action wins (Enter opens the link, Space presses the button).
     document.addEventListener('keydown', (e) => {
+      // A key press is a new action: an old drag must not swallow its click.
+      suppressClick = false;
       if (e.key !== ' ' && e.key !== 'Enter') return;
       if (e.repeat || e.target.closest('a, button')) return;
       e.preventDefault();
@@ -723,13 +751,6 @@
       window.open('https://www.linkedin.com/in/imkarimkarim/', '_blank', 'noopener,noreferrer');
     });
 
-    // Touch & Pointer event isolation on interactive controls
-    document.querySelectorAll('.btn-call, .side-hint').forEach(el => {
-      el.addEventListener('pointerdown', (e) => e.stopPropagation());
-      el.addEventListener('pointerup', (e) => e.stopPropagation());
-      el.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
-      el.addEventListener('touchend', (e) => e.stopPropagation());
-    });
     // No phone-motion tilt on purpose: iOS blocks it without a permission popup,
     // so it only ever worked on Android, and it moved the buttons under the finger.
   </script>
