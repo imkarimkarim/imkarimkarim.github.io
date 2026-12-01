@@ -107,13 +107,16 @@
       .ambient-glow {
         animation: none;
       }
+
+      .card {
+        transition: none;
+      }
     }
 
     /* Card viewport container */
     .stage {
       width: 100%;
       max-width: 460px;
-      min-height: 320px;
       position: relative;
       cursor: grab;
       /* Perspective lives here, and the stage is NOT preserve-3d: otherwise the
@@ -129,13 +132,15 @@
       cursor: grabbing;
     }
 
-    /* Both faces share one grid cell, so the card grows to fit the taller face
-       instead of clipping it on narrow phones. */
+    /* Both faces share one grid cell. The card's height is set from JS to the
+       visible face's own height, so a short front does not get stretched to
+       the taller back. The row is pinned to that height so the hidden face
+       cannot push it open. */
     .card {
       display: grid;
+      grid-template-rows: minmax(0, 1fr);
       width: 100%;
-      height: 100%;
-      min-height: 320px;
+      transition: height 0.35s ease;
       position: relative;
       transform-style: preserve-3d;
       border-radius: var(--radius);
@@ -381,12 +386,10 @@
       .stage {
         width: 100%;
         max-width: 100%;
-        min-height: 310px;
       }
 
       .card {
         width: 100%;
-        min-height: 310px;
       }
 
       .face {
@@ -505,8 +508,25 @@
     let pointerVelX = 0;
     let lastTime = performance.now();
 
+    const frontFace = card.querySelector('.face-front');
+    const backFace = card.querySelector('.face-back');
+    let backShown = false;
+
+    // Each side keeps its own height: measure the face at its content size
+    // (align-self: start lets it ignore the pinned grid row) and size the card to it.
+    function fitCardToVisibleFace() {
+      const face = backShown ? backFace : frontFace;
+      face.style.alignSelf = 'start';
+      card.style.height = face.offsetHeight + 'px';
+      face.style.alignSelf = '';
+    }
+    fitCardToVisibleFace();
+
     let bounds = stage.getBoundingClientRect();
-    window.addEventListener('resize', () => bounds = stage.getBoundingClientRect());
+    window.addEventListener('resize', () => {
+      fitCardToVisibleFace();
+      bounds = stage.getBoundingClientRect();
+    });
 
     let lastFrame = performance.now();
     function step(now) {
@@ -532,10 +552,12 @@
       card.style.transform = `rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
       
       const normalizedRot = ((rotY % 360) + 360) % 360;
-      if (normalizedRot > 90 && normalizedRot < 270) {
-        card.classList.add('is-flipped');
-      } else {
-        card.classList.remove('is-flipped');
+      const showBack = normalizedRot > 90 && normalizedRot < 270;
+      card.classList.toggle('is-flipped', showBack);
+      // Resize at the edge-on moment, when the change is hardest to see.
+      if (showBack !== backShown) {
+        backShown = showBack;
+        fitCardToVisibleFace();
       }
 
       requestAnimationFrame(step);
